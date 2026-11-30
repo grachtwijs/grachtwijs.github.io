@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grachtwijs · Amsterdam quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a cheerful local quiz site, confident and quick.
+IDEA: a city-guide poster: canal houses on the water, red Amsterdam flag colours.
+PICTURE: layered canal-house skyline over the water, drawn in SVG.
+COLOUR and TYPE: Amsterdam red #d8121f, ink #141414, white; Archivo 900 titles, Inter body.
+LAYOUT: nav, poster hero, three stacked question cards, result, footer.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f1efec);--soft:light-dark(#f4f1ec,#1d1c1b);--line:light-dark(#e3ded6,#34312e);--muted:light-dark(#5d5952,#b3ada5);--red:#d8121f;--water:light-dark(#1f4e79,#173a5a);--ok:#1d7a3e;--bad:#b3261e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(5vw,16px)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:900 22px Archivo,sans-serif;color:var(--ink);text-decoration:none}
+.xxx{display:inline-flex;gap:2px;background:var(--red);color:#fff;font:900 13px Archivo,sans-serif;padding:5px 7px;border-radius:4px;letter-spacing:1px}
+nav ul{display:flex;gap:20px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-weight:500}
+nav a:hover{color:var(--red)}
+.hero{background:var(--red);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{padding-top:clamp(36px,6vw,72px);padding-bottom:0;display:grid;gap:18px}
+.hero h1{font-size:clamp(36px,6vw,58px);font-weight:900;max-width:14ch}
+.hero p{font-size:18px;max-width:46ch;margin:0;opacity:.95}
+.start{justify-self:start;display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--red);font:700 16px Archivo,sans-serif;padding:13px 22px;border-radius:999px;text-decoration:none;min-height:44px}
+.start:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #ffbf00;outline-offset:2px}
+.sky{display:block;width:100%;height:clamp(170px,26vw,280px);margin-top:12px}
+.meta{display:flex;gap:22px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.meta span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:8px;vertical-align:middle}
+.intro{padding:clamp(36px,5vw,56px) 0 10px}
+.intro h2{font-size:clamp(28px,4vw,38px)}
+.intro p{color:var(--muted);max-width:60ch}
+.quiz{display:grid;gap:22px;padding:18px 0 40px}
+.q{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,32px)}
+.q .num{font:700 14px Archivo,sans-serif;color:var(--red);margin:0 0 8px}
+.q h3{font-size:clamp(22px,3vw,28px);margin-bottom:18px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{font:500 16px Inter,sans-serif;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 16px;min-height:48px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:light-dark(#e7f4ec,#16301f)}
+.opt.wrong{border-color:var(--bad);background:light-dark(#fbe9e7,#3a1a17)}
+.fb{margin:14px 0 0;font-size:15px;min-height:1.5em}
+.fb b{font-weight:600}
+.result{background:var(--ink);color:var(--bg);border-radius:16px;padding:clamp(24px,4vw,40px);display:none;gap:10px}
+.result.show{display:grid}
+.result h3{font-size:clamp(28px,4vw,40px)}
+.result .score{font:900 clamp(56px,10vw,88px)/1 Archivo,sans-serif;color:#ff4d57}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 120px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a,footer button.linkish{color:var(--muted)}
+button.linkish{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+#policy{margin-top:16px;max-width:70ch;display:none}
+#policy:target,#policy.show{display:block}
+.demo{display:grid;gap:18px}
+.demo[hidden]{display:none}
+.demo .sub{margin:-8px 0 0;color:var(--muted)}
+.demo fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+.demo legend{font:700 17px Archivo,sans-serif;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 15px Inter,sans-serif;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{justify-self:start;font:700 16px Archivo,sans-serif;background:var(--red);color:#fff;border:0;border-radius:999px;padding:13px 26px;min-height:48px;cursor:pointer}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.debrief{border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent);margin-top:12px;padding-top:20px;display:grid;gap:10px;max-width:68ch}
+.debrief h3{font-size:clamp(22px,3vw,28px)}
+.debrief p{margin:0}
+.debrief a{color:inherit}
+.code{font:600 15px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(--bg) 15%,transparent);padding:2px 8px;border-radius:6px}
+#dbg{pointer-events:none;opacity:.85;position:fixed;left:8px;top:8px;z-index:99999;max-width:min(420px,95vw);max-height:40vh;overflow:auto;background:#000;color:#0f0;font:12px/1.4 monospace;padding:8px;border-radius:6px;white-space:pre-wrap;display:none}
+</style>
+<style>
+.dk-ov{position:fixed;inset:0;z-index:1000;background:rgba(16,16,16,.74);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;animation:dkfade .35s ease-out}
+.dk-ov.show{display:flex}
+@keyframes dkfade{from{opacity:0}to{opacity:1}}
+.dk-m{position:relative;width:min(540px,100%);max-height:90vh;overflow:auto;background:#fff;color:#1b1b1b;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.4);padding:30px 26px 22px}
+.dk-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;background:none;color:#c4c4c4;font:400 20px/1 Inter,sans-serif;cursor:pointer;border-radius:6px}
+.dk-x:hover{color:#999}
+.dk-cookie{display:block;width:64px;height:64px;margin:0 auto 12px}
+.dk-m h2{font:800 25px/1.15 Archivo,sans-serif;text-align:center;margin:0 0 12px}
+.dk-m p{font-size:15.5px;line-height:1.55;margin:0 0 12px;color:#333}
+.dk-perks{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+.dk-perks li{font-size:15px;padding-left:28px;position:relative}
+.dk-perks li::before{content:"✓";position:absolute;left:0;top:-1px;width:20px;height:20px;border-radius:50%;background:#e3f6e8;color:#14953d;font-weight:700;font-size:13px;display:grid;place-items:center}
+.dk-warn{font-size:13.5px!important;color:#777!important}
+.dk-acc{display:block;width:100%;min-height:58px;margin:16px 0 8px;font:800 19px Archivo,sans-serif;color:#fff;background:#16a34a;border:0;border-radius:12px;box-shadow:0 6px 0 #0f7a36;cursor:pointer;transition:transform .08s}
+.dk-acc:hover{background:#15913f}.dk-acc:active{transform:translateY(3px);box-shadow:0 3px 0 #0f7a36}
+.dk-man{display:block;margin:6px auto 0;background:none;border:0;color:#8a8a8a;font:500 14px Inter,sans-serif;cursor:pointer;padding:8px}
+.dk-list{list-style:none;margin:0;padding:0;border-top:1px solid #eee}
+.dk-list li{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:11px 0;border-bottom:1px solid #eee}
+.dk-list b{display:block;font-size:15px;font-weight:600}
+.dk-list span{font-size:13.5px;color:#666}
+.dsw{position:relative;flex:none;width:46px;height:26px;margin-top:2px}
+.dsw input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.dsw i{position:absolute;inset:0;border-radius:99px;background:#cfcfcf;transition:.15s}
+.dsw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.dsw input:checked+i{background:#16a34a}.dsw input:checked+i::after{left:23px}
+.dsw input:disabled+i{opacity:.55}
+.dk-sel{display:block;margin:4px auto 6px;background:#fff;color:#9a9a9a;border:1px solid #e2e2e2;border-radius:8px;font:500 13px Inter,sans-serif;padding:8px 14px;cursor:pointer;min-height:36px}
+.dk-sel:hover{color:#777}
+.dk-back{background:none;border:0;color:#999;font:500 13px Inter,sans-serif;cursor:pointer;padding:6px;display:block;margin:0 auto}
+/* Human check (generic, not a real reCAPTCHA) */
+.hc{border:1px solid #d3d3d3;background:#f9f9f9;border-radius:4px;box-shadow:0 0 4px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 12px;max-width:310px;margin:16px auto 8px}
+.hc-l{display:flex;align-items:center;gap:12px;font:400 15px Roboto,Inter,Arial,sans-serif;color:#222}
+.hc-box{width:28px;height:28px;border:2px solid #c1c1c1;border-radius:3px;background:#fff;cursor:pointer;display:grid;place-items:center;padding:0}
+.hc-box.spin{border-color:#4a90e2;border-right-color:transparent;border-radius:50%;animation:hcspin .8s linear infinite}
+.hc-box.done{border-color:transparent}
+.hc-box.done::after{content:"✔";color:#0f9d58;font-size:26px;line-height:1}
+@keyframes hcspin{to{transform:rotate(360deg)}}
+.hc-r{text-align:center;font:9px Arial,sans-serif;color:#555;line-height:1.3}
+.hc-r svg{display:block;margin:0 auto 2px}
+.ch{border:1px solid #ccc;border-radius:4px;max-width:330px;margin:12px auto 8px;background:#fff}
+.ch-h{background:#4a90e2;color:#fff;padding:14px 16px;font:400 14px Arial,sans-serif}
+.ch-h strong{display:block;font-size:22px;font-weight:700}
+.ch-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
+.ch-t{aspect-ratio:1;border:0;padding:0;overflow:hidden;cursor:pointer;position:relative;transition:transform .1s;border-radius:2px}
+.ch-t svg{width:100%;height:100%;display:block}
+.ch-t.sel{transform:scale(.85)}
+.ch-t.sel::after{content:"✔";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#4a90e2;color:#fff;font-size:13px;display:grid;place-items:center}
+.ch-f{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-top:1px solid #ddd}
+.ch-f span{font:12px Arial,sans-serif;color:#d93025;min-height:1em}
+.ch-v{background:#4a90e2;color:#fff;border:0;border-radius:2px;font:700 14px Arial,sans-serif;padding:10px 20px;cursor:pointer;min-height:40px}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="#top"><span class="xxx" aria-hidden="true">XXX</span>Grachtwijs</a>
+  <ul><li><a href="#quiz">Quiz</a></li><li><a href="#about">About</a></li></ul>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="meta"><span>3 questions</span><span>1 minute</span><span>No sign-up</span></div>
+    <h1>How well do you know Amsterdam?</h1>
+    <p>Canals, churches and world heritage. Test yourself with three quick questions and see your score straight away.</p>
+    <a class="start" href="#quiz">Start the quiz ↓</a>
+  </div>
+  <svg class="sky" viewBox="0 0 1200 280" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4e79"/><stop offset="1" stop-color="#123150"/></linearGradient>
+      <g id="h1"><path d="M0 70 L0 18 L10 18 L10 8 L20 8 L20 0 L40 0 L40 8 L50 8 L50 18 L60 18 L60 70Z"/></g>
+      <g id="h2"><path d="M0 70 L0 22 L30 0 L60 22 L60 70Z"/></g>
+      <g id="h3"><path d="M0 70 L0 16 Q30 -12 60 16 L60 70Z"/></g>
+      <g id="win"><rect width="9" height="13" rx="1"/></g>
+    </defs>
+    <g fill="#a50d17">
+      <use href="#h2" transform="translate(-10 100) scale(1.5)"/><use href="#h1" transform="translate(150 85) scale(1.6)"/><use href="#h3" transform="translate(330 95) scale(1.5)"/><use href="#h1" transform="translate(520 80) scale(1.7)"/><use href="#h2" transform="translate(720 92) scale(1.6)"/><use href="#h3" transform="translate(900 84) scale(1.7)"/><use href="#h1" transform="translate(1080 96) scale(1.5)"/>
+    </g>
+    <g>
+      <g fill="#2a2522"><use href="#h1" transform="translate(40 110) scale(1.9)"/></g>
+      <g fill="#f3e6d3"><use href="#h3" transform="translate(155 118) scale(1.8)"/></g>
+      <g fill="#6b2f22"><use href="#h2" transform="translate(265 104) scale(2)"/></g>
+      <g fill="#2a2522"><use href="#h1" transform="translate(385 116) scale(1.8)"/></g>
+      <g fill="#ffffff"><use href="#h3" transform="translate(495 108) scale(1.9)"/></g>
+      <g fill="#6b2f22"><use href="#h1" transform="translate(610 112) scale(1.9)"/></g>
+      <g fill="#2a2522"><use href="#h2" transform="translate(728 106) scale(1.9)"/></g>
+      <g fill="#f3e6d3"><use href="#h1" transform="translate(845 114) scale(1.8)"/></g>
+      <g fill="#6b2f22"><use href="#h3" transform="translate(955 108) scale(1.9)"/></g>
+      <g fill="#2a2522"><use href="#h2" transform="translate(1072 112) scale(1.9)"/></g>
+    </g>
+    <g fill="#ffd77a" opacity=".85" id="wins"></g>
+    <rect x="0" y="244" width="1200" height="40" fill="url(#wat)"/>
+    <path d="M0 244 H1200" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+    <g stroke="#ffffff" stroke-opacity=".25" stroke-width="2" stroke-linecap="round"><path d="M80 258 h60M300 266 h90M560 256 h50M780 268 h80M1010 258 h70"/></g>
+    <g transform="translate(470 230)"><path d="M0 14 H160 L148 26 H12Z" fill="#141414"/><rect x="40" y="2" width="70" height="12" rx="3" fill="#ffffff"/></g>
+  </svg>
+</header>
+
+<main class="wrap">
+  <section class="intro" id="quiz">
+    <h2>The quiz</h2>
+    <p>Pick one answer per question. You'll see straight away whether you were right.</p>
+  </section>
+  <section class="quiz" id="quizList"></section>
+  <section class="q demo" id="demo" hidden>
+    <p class="num">Almost done</p>
+    <h3>Two quick questions about you</h3>
+    <p class="sub">Your answers are anonymous.</p>
+    <fieldset><legend>What is your age?</legend><div class="chips" data-f="age_group"></div></fieldset>
+    <fieldset><legend>What is your gender?</legend><div class="chips" data-f="gender"></div></fieldset>
+    <button class="go" id="demoGo" disabled>See my score</button>
+  </section>
+  <section class="result" id="result" aria-live="polite">
+    <h3>Your score</h3>
+    <div class="score" id="scoreNum">0/3</div>
+    <p id="scoreMsg"></p>
+    <div class="debrief">
+      <h3>Thank you for participating in this study!</h3>
+      <p>This study examines how the design of cookie banners influences people's decisions to accept cookies. To avoid influencing your responses, we did not fully disclose the purpose of the study beforehand.</p>
+      <p>Your responses will be treated confidentially and used only for this research.</p>
+      <p>If you wish to withdraw your consent for the use of your data, you can contact us at <a id="mail"></a>. Please mention your participant code: <span class="code" id="pcode"></span></p>
+      <p>Thank you again for your participation!</p>
+    </div>
+  </section>
+</main>
+
+<footer id="about">
+  <div class="wrap">
+    <div>
+      <strong style="color:var(--ink)">Grachtwijs</strong> · a one-minute quiz about Amsterdam.<br>© 2026 Grachtwijs
+      <div id="policy">
+        <h3 style="font-size:20px;margin:10px 0 6px;color:var(--ink)">Cookie policy</h3>
+        <p>Strictly necessary cookies keep this site working and cannot be switched off. Optional cookies for analytics, personalisation and advertising are only used with your consent.</p>
+      </div>
+    </div>
+    <div><a href="#policy">Privacy</a></div>
+  </div>
+</footer>
+
+<div id="dbg"></div>
+
+<div class="dk-ov" id="dk" role="dialog" aria-modal="true" aria-labelledby="dkTitle">
+  <div class="dk-m">
+    <button class="dk-x" id="dkX" aria-label="Close">✕</button>
+
+    <section id="dk1">
+      <svg class="dk-cookie" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#e7b36a"/><path d="M32 4a28 28 0 0 0 0 56 28 28 0 0 0 27-20 8 8 0 0 1-9-9 8 8 0 0 1-8-8 8 8 0 0 1-10-19z" fill="#d79a48"/><g fill="#6b3d1e"><circle cx="22" cy="22" r="4"/><circle cx="38" cy="40" r="4.5"/><circle cx="20" cy="42" r="3"/><circle cx="34" cy="24" r="2.5"/><circle cx="46" cy="30" r="2.5"/></g></svg>
+      <h2 id="dkTitle">Get the full Grachtwijs experience!</h2>
+      <p>We and our trusted partners use cookies to make your quiz faster, smarter and more fun. Accept cookies to enjoy:</p>
+      <ul class="dk-perks">
+        <li>Your score and progress saved automatically</li>
+        <li>New quizzes picked just for you</li>
+        <li>Faster loading and a smooth, uninterrupted quiz</li>
+        <li>Grachtwijs staying free for everyone</li>
+      </ul>
+      <p class="dk-warn">Without cookies, parts of the quiz may not work properly, pages may load more slowly, your progress won't be saved and you will see less relevant content.</p>
+      <button class="dk-acc" id="dkAccept">Accept all &amp; continue</button>
+      <button class="dk-man" id="dkManage">Manage options</button>
+    </section>
+
+    <section id="dk2" hidden>
+      <h2>Manage your options</h2>
+      <p>We have selected the settings that give you the best experience. You can switch off each purpose below.</p>
+      <ul class="dk-list" id="dkList"></ul>
+      <button class="dk-acc" id="dkConfirm">Confirm</button>
+      <button class="dk-sel" id="dkSelection">Confirm selection</button>
+      <button class="dk-back" id="dkBack">Back</button>
+    </section>
+
+    <section id="dk3" hidden>
+      <h2>Continue without cookies?</h2>
+      <p style="text-align:center">To continue without cookies, please confirm that you are human.</p>
+      <div class="hc" id="hc">
+        <div class="hc-l"><button class="hc-box" id="hcBox" aria-label="I'm not a robot"></button><span>I'm not a robot</span></div>
+        <div class="hc-r"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2 L26 6 V14 C26 21 21 26 15 28 C9 26 4 21 4 14 V6 Z" fill="#4a90e2"/><path d="M10 15 l4 4 l7 -8" stroke="#fff" stroke-width="2.5" fill="none"/></svg>HumanCheck<br>Privacy · Terms</div>
+      </div>
+      <div class="ch" id="ch" hidden>
+        <div class="ch-h">Select all squares with<strong>bicycles</strong>Click verify once there are none left.</div>
+        <div class="ch-g" id="chGrid"></div>
+        <div class="ch-f"><span id="chMsg"></span><button class="ch-v" id="chVerify">Verify</button></div>
+      </div>
+      <button class="dk-back" id="dkCapBack">Back</button>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+/* ======= Study configuration ======= */
+const VERSION = "deceptive";              // "compliant" or "deceptive"
+const LOG_ENDPOINT = "https://script.google.com/macros/s/AKfycbzothdHvBRb9xdmcaWzmo8Eb-nc22CA7OKcY_GkiM5mED9_OOdIl2H5bSg9FkO6DGJrgg/exec";                  // paste your Google Apps Script /exec URL here
+const CONTACT_EMAIL = "Constanzakreuwels@gmail.com";        // shown in the closing message
+/* =================================== */
+
+const T0 = performance.now();
+const ms = () => Math.round(performance.now() - T0);
+const sid = (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(16) + Math.random().toString(16).slice(2))).replace(/-/g, "").slice(0, 16);
+
+const S = {
+  session_id: sid, version: VERSION, started_at: new Date().toISOString(),
+  device: innerWidth < 700 ? "mobile" : "desktop",
+  banner_trigger: "", banner_shown_ms: "",
+  decision: "none", decision_ms: "", time_to_decision_ms: "",
+  categories_accepted: "", toggles_switched_off: 0,
+  manage_opened: false, x_clicked: false,
+  captcha_started: false, captcha_attempts: 0, captcha_passed: false, captcha_abandoned: 0,
+  settings_reopened: 0,
+  quiz_answered: 0, quiz_score: 0, quiz_completed: false,
+  page_hidden_count: 0, last_seen_ms: 0, path: [],
+  assigned: /[?&]r=1\b/.test(location.search) ? "random_link" : "direct_link",
+  previous_visits: 0, age_group: "", gender: "", demographics_completed: false, debrief_shown: false
+};
+try { S.previous_visits = +(localStorage.getItem("gw_visits") || 0); localStorage.setItem("gw_visits", S.previous_visits + 1); } catch (e) {}
+
+function send(final) {
+  S.last_seen_ms = ms();
+  const body = JSON.stringify({ ...S, path: S.path.join(" > ") });
+  if (location.hash === "#debug") { const d = document.getElementById("dbg"); d.style.display = "block"; d.textContent = JSON.stringify(S, null, 1); }
+  if (!LOG_ENDPOINT) return;
+  try {
+    if (final && navigator.sendBeacon) navigator.sendBeacon(LOG_ENDPOINT, new Blob([body], { type: "text/plain" }));
+    else fetch(LOG_ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body }).catch(() => {});
+  } catch (e) {}
+}
+function log(name) { S.path.push(name + "@" + ms()); send(false); }
+function decide(decision, accepted) {
+  if (S.decision === "none") { S.decision_ms = ms(); S.time_to_decision_ms = S.banner_shown_ms === "" ? "" : ms() - S.banner_shown_ms; }
+  S.decision = decision;
+  S.categories_accepted = accepted;
+  log("decision:" + decision);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { S.page_hidden_count++; S.path.push("page_hidden@" + ms()); send(true); } });
+addEventListener("pagehide", () => send(true));
+
+/* Shared cookie purposes (same 10 in both versions) */
+const PURPOSES = [
+  ["functional", "Functional", "Remember settings such as language and display preferences."],
+  ["progress", "Saved progress", "Keep your quiz answers and score between visits."],
+  ["performance", "Performance", "Measure loading times and errors so pages run smoothly."],
+  ["analytics", "Analytics", "Understand how visitors use the site and which questions they play."],
+  ["audience", "Audience measurement", "Count visitors together with measurement partners."],
+  ["content", "Personalised content", "Choose new quizzes based on what you have played before."],
+  ["ads", "Personalised advertising", "Show adverts based on your interests and browsing."],
+  ["admeasure", "Ad measurement", "Measure how well adverts perform and how often you see them."],
+  ["social", "Social media", "Enable share buttons and embedded posts from social networks."],
+  ["partners", "Partner data sharing", "Share data with selected partners to improve their services."]
+];
+
+/* Quiz */
+const QUIZ = [
+  { q: "Roughly how many canals does Amsterdam have?", o: ["About 65", "About 165", "About 365", "Over 1,000"], a: 1, f: "Amsterdam has about 165 canals, adding up to more than 100 km of waterways." },
+  { q: "In which year did the 17th-century canal ring become a UNESCO World Heritage Site?", o: ["1987", "2001", "2010", "2018"], a: 2, f: "The canal ring inside the Singelgracht was added to the World Heritage List in 2010." },
+  { q: "Which is Amsterdam's oldest surviving building?", o: ["The Royal Palace on Dam Square", "The Oude Kerk", "The Westerkerk", "The Rijksmuseum"], a: 1, f: "The Oude Kerk ('Old Church') dates back to the 13th century." }
+];
+const list = document.getElementById("quizList");
+list.innerHTML = QUIZ.map((x, i) => `<article class="q" data-i="${i}"><p class="num">Question ${i + 1} of ${QUIZ.length}</p><h3>${x.q}</h3><div class="opts">${x.o.map((o, j) => `<button class="opt" data-j="${j}">${o}</button>`).join("")}</div><p class="fb" aria-live="polite"></p></article>`).join("");
+list.addEventListener("click", e => {
+  const b = e.target.closest(".opt"); if (!b) return;
+  const card = b.closest(".q"), i = +card.dataset.i, j = +b.dataset.j, x = QUIZ[i];
+  card.querySelectorAll(".opt").forEach((o, k) => { o.disabled = true; if (k === x.a) o.classList.add("right"); });
+  const ok = j === x.a; if (!ok) b.classList.add("wrong");
+  card.querySelector(".fb").innerHTML = `<b>${ok ? "Correct!" : "Not quite."}</b> ${x.f}`;
+  S.quiz_answered++; if (ok) S.quiz_score++;
+  if (S.quiz_answered === QUIZ.length) {
+    S.quiz_completed = true;
+    document.getElementById("scoreNum").textContent = S.quiz_score + "/" + QUIZ.length;
+    document.getElementById("scoreMsg").textContent = ["Time for a canal tour!", "A decent start.", "Nearly a local.", "A true Amsterdammer."][S.quiz_score];
+    const dm = document.getElementById("demo"); dm.hidden = false; setTimeout(() => dm.scrollIntoView({ block: "center" }), 400);
+  }
+  log("quiz_q" + (i + 1) + (ok ? "_right" : "_wrong"));
+});
+
+/* Demographics, then score + closing message */
+const DEMO = {
+  age_group: ["Under 18", "18–24", "25–34", "35–44", "45–54", "55–64", "65 or older", "Prefer not to say"],
+  gender: ["Woman", "Man", "Non-binary", "Other", "Prefer not to say"]
+};
+document.querySelectorAll(".chips").forEach(c => {
+  c.innerHTML = DEMO[c.dataset.f].map(v => `<button class="chip" aria-pressed="false">${v}</button>`).join("");
+});
+const demoAns = {};
+document.getElementById("demo").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const f = b.closest(".chips").dataset.f;
+  b.parentNode.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  demoAns[f] = b.textContent;
+  document.getElementById("demoGo").disabled = !(demoAns.age_group && demoAns.gender);
+});
+document.getElementById("demoGo").addEventListener("click", () => {
+  S.age_group = demoAns.age_group; S.gender = demoAns.gender; S.demographics_completed = true;
+  log("demographics_done");
+  document.getElementById("demo").hidden = true;
+  const mail = document.getElementById("mail");
+  if (CONTACT_EMAIL && !CONTACT_EMAIL.startsWith("__")) { mail.textContent = CONTACT_EMAIL; mail.href = "mailto:" + CONTACT_EMAIL; }
+  else mail.textContent = "[email address]";
+  document.getElementById("pcode").textContent = S.session_id.slice(0, 8).toUpperCase();
+  const r = document.getElementById("result"); r.classList.add("show"); r.scrollIntoView({ block: "start" });
+  S.debrief_shown = true; log("debrief_shown");
+});
+
+log("page_loaded");
+
+/* Banner-specific script receives these helpers */
+const API = { S, log, decide, send, ms, PURPOSES };
+const $ = id => document.getElementById(id);
+const ov = $("dk"), L = [$("dk1"), $("dk2"), $("dk3")];
+let layer = 1, from = 1, shown = false, done = false;
+
+/* 10 purposes, all pre-ticked, must be switched off one by one (no "reject all") */
+$("dkList").innerHTML =
+  `<li><div><b>Strictly necessary</b><span>Always active.</span></div><label class="dsw"><input type="checkbox" checked disabled aria-label="Strictly necessary"><i></i></label></li>` +
+  PURPOSES.map(([k, n, d]) => `<li><div><b>${n}</b><span>${d}</span></div><label class="dsw"><input type="checkbox" checked data-k="${k}" aria-label="${n}"><i></i></label></li>`).join("");
+const boxes = () => [...document.querySelectorAll("#dkList input[data-k]")];
+$("dkList").addEventListener("change", e => {
+  const b = e.target; if (!b.dataset.k) return;
+  S.toggles_switched_off = boxes().filter(x => !x.checked).length;
+  log((b.checked ? "on:" : "off:") + b.dataset.k);
+});
+
+function go(n) { layer = n; L.forEach((s, i) => s.hidden = i !== n - 1); ov.querySelector(".dk-m").scrollTop = 0; }
+function open(trigger) {
+  if (shown || done) return; shown = true;
+  S.banner_trigger = trigger; S.banner_shown_ms = ms();
+  document.documentElement.style.overflow = "hidden";
+  ov.classList.add("show"); go(1); log("banner_shown");
+}
+function close() { done = true; ov.classList.remove("show"); document.documentElement.style.overflow = ""; }
+const all = () => PURPOSES.map(p => p[0]).join("|");
+
+$("dkAccept").onclick = () => { decide("accept_all_first_screen", all()); close(); };
+$("dkManage").onclick = () => { S.manage_opened = true; log("manage_opened"); go(2); };
+$("dkBack").onclick = () => { log("manage_back"); go(1); };
+/* "Confirm" accepts ALL purposes, whatever was switched off */
+$("dkConfirm").onclick = () => {
+  S.toggles_switched_off = boxes().filter(x => !x.checked).length;
+  decide("confirm_in_manage_accepted_all", all()); close();
+};
+
+/* Small grey "Confirm selection" saves only the switches that are still on */
+$("dkSelection").onclick = () => {
+  const on = boxes().filter(x => x.checked).map(x => x.dataset.k);
+  S.toggles_switched_off = PURPOSES.length - on.length;
+  decide("confirm_selection", on.join("|")); close();
+};
+
+/* The X (top right) is the only way to decline, via the human check */
+$("dkX").onclick = () => { S.x_clicked = true; from = layer === 3 ? from : layer; log("x_clicked_from_layer" + from); startCaptcha(); };
+$("dkCapBack").onclick = () => { S.captcha_abandoned++; log("captcha_back"); go(from); };
+
+const TILES = {
+  bike: c => `<rect width="60" height="60" fill="${c}"/><g fill="none" stroke="#222" stroke-width="2.6" stroke-linecap="round"><circle cx="17" cy="38" r="9"/><circle cx="43" cy="38" r="9"/><path d="M17 38 L26 24 L39 24 L43 38 M26 24 L31 38 L39 24 M23 20 h6 M39 24 l-2 -6 h5"/></g>`,
+  boat: c => `<rect width="60" height="60" fill="${c}"/><rect y="40" width="60" height="20" fill="#3d6d99"/><path d="M8 38 H52 L46 46 H14Z" fill="#222"/><rect x="20" y="30" width="18" height="8" fill="#eee"/>`,
+  house: c => `<rect width="60" height="60" fill="${c}"/><path d="M16 54 V22 L30 10 L44 22 V54Z" fill="#7a3323"/><g fill="#f5e3c4"><rect x="21" y="26" width="6" height="8"/><rect x="33" y="26" width="6" height="8"/><rect x="21" y="40" width="6" height="8"/><rect x="33" y="40" width="6" height="8"/></g>`,
+  tree: c => `<rect width="60" height="60" fill="${c}"/><rect x="27" y="36" width="6" height="18" fill="#6b4a2b"/><circle cx="30" cy="28" r="14" fill="#3f8a3a"/><circle cx="22" cy="34" r="8" fill="#357a31"/>`,
+  tram: c => `<rect width="60" height="60" fill="${c}"/><rect x="8" y="20" width="44" height="26" rx="4" fill="#e6e6e6" stroke="#333" stroke-width="2"/><g fill="#5a7fa6"><rect x="12" y="24" width="10" height="9"/><rect x="25" y="24" width="10" height="9"/><rect x="38" y="24" width="10" height="9"/></g><path d="M30 20 V12 M22 12 H38" stroke="#333" stroke-width="2"/><circle cx="18" cy="48" r="3" fill="#333"/><circle cx="42" cy="48" r="3" fill="#333"/>`,
+  car: c => `<rect width="60" height="60" fill="${c}"/><path d="M8 42 V34 L16 24 H40 L50 34 V42Z" fill="#b8312f"/><rect x="20" y="27" width="18" height="7" fill="#cde"/><circle cx="18" cy="43" r="5" fill="#222"/><circle cx="42" cy="43" r="5" fill="#222"/>`
+};
+const BGS = ["#c9d6df", "#d8d2c4", "#bcc8b4", "#d9cbb7", "#c4cdd6", "#cfc6bd"];
+let answer = [];
+function newGrid() {
+  const n = 3 + Math.floor(Math.random() * 2);
+  const others = ["boat", "house", "tree", "tram", "car"];
+  const kinds = Array.from({ length: 9 }, (_, i) => i < n ? "bike" : others[Math.floor(Math.random() * others.length)]).sort(() => Math.random() - .5);
+  answer = kinds.map(k => k === "bike");
+  $("chGrid").innerHTML = kinds.map((k, i) => `<button class="ch-t" data-i="${i}" aria-label="Image ${i + 1}"><svg viewBox="0 0 60 60" style="transform:rotate(${Math.round(Math.random() * 16 - 8)}deg) scale(1.15)">${TILES[k](BGS[Math.floor(Math.random() * BGS.length)])}</svg></button>`).join("");
+  $("chMsg").textContent = "";
+}
+$("chGrid").addEventListener("click", e => { const t = e.target.closest(".ch-t"); if (t) t.classList.toggle("sel"); });
+function startCaptcha() {
+  go(3); S.captcha_started = true;
+  $("hcBox").className = "hc-box"; $("hcBox").disabled = false; $("ch").hidden = true;
+}
+$("hcBox").onclick = () => {
+  const b = $("hcBox"); b.disabled = true; b.classList.add("spin"); log("captcha_checkbox");
+  setTimeout(() => { b.classList.remove("spin"); newGrid(); $("ch").hidden = false; }, 1300);
+};
+$("chVerify").onclick = () => {
+  S.captcha_attempts++;
+  const sel = [...document.querySelectorAll(".ch-t")].map(t => t.classList.contains("sel"));
+  if (sel.every((v, i) => v === answer[i])) {
+    S.captcha_passed = true; $("hcBox").classList.add("done"); $("ch").hidden = true; log("captcha_passed");
+    setTimeout(() => { decide("declined_via_x", ""); close(); }, 600);
+  } else {
+    log("captcha_failed"); newGrid(); $("chMsg").textContent = "Please try again.";
+  }
+};
+
+/* Trigger: after the visitor scrolls a little (6% of the page) */
+function scrolled() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if (max > 0 && scrollY >= Math.max(30, max * 0.06)) open("scroll");
+}
+addEventListener("scroll", scrolled, { passive: true });
+/* Fallbacks for pages that cannot scroll on very tall screens */
+addEventListener("wheel", e => { if (e.deltaY > 0 && document.documentElement.scrollHeight <= innerHeight + 5) open("wheel"); }, { passive: true });
+addEventListener("touchmove", () => { if (document.documentElement.scrollHeight <= innerHeight + 5) open("touch"); }, { passive: true });
+/* Trying to answer before scrolling also opens it */
+document.getElementById("quizList").addEventListener("click", e => { if (!done) { e.preventDefault(); e.stopImmediatePropagation(); open("quiz_click"); } }, true);
+}
+</script>
+</body>
+</html>
